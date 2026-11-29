@@ -15,6 +15,11 @@ public class CoinCatcher : MonoBehaviour
     readonly List<Drop> drops = new List<Drop>();
     [SerializeField] GameObject coinPrefab;
     [SerializeField] GameObject goldenCoinPrefab;
+    [SerializeField] AudioClip coinChime;
+    [SerializeField] AudioClip goldenCoinChime;
+    [SerializeField] AudioClip bombHit;
+    [SerializeField] AudioClip countdownTick;
+    AudioSource soundEffects;
     Transform basket;
     UnityEngine.UI.Text scoreText, messageText;
     Sprite square, circle;
@@ -33,6 +38,8 @@ public class CoinCatcher : MonoBehaviour
         var b = MakeRect("Basket", new Vector3(0,-4.1f,0), new Vector3(1.55f,.5f,1), new Color(.67f,.37f,.19f));
         basket = b.transform;
         MakeRect("Basket Rim", new Vector3(0,.48f,0), new Vector3(1.05f,.2f,1), new Color(.88f,.62f,.35f)).transform.SetParent(basket,false);
+        soundEffects = gameObject.AddComponent<AudioSource>();
+        soundEffects.playOnAwake = false;
         CreateUI(); UpdateUI();
     }
     Sprite MakeSprite(bool round)
@@ -87,7 +94,11 @@ public class CoinCatcher : MonoBehaviour
         int secondsLeft = SecondsRemaining;
 
         if (secondsLeft != previousSeconds)
+        {
             UpdateUI();
+            if (secondsLeft > 0 && secondsLeft <= 10)
+                soundEffects.PlayOneShot(countdownTick);
+        }
 
         if (secondsLeft == 0)
         {
@@ -152,12 +163,15 @@ public class CoinCatcher : MonoBehaviour
         {
             case DropKind.Bomb:
                 lives--;
+                soundEffects.PlayOneShot(bombHit);
                 break;
             case DropKind.GoldenCoin:
                 score += 5;
+                soundEffects.PlayOneShot(goldenCoinChime);
                 break;
             case DropKind.Coin:
                 score++;
+                soundEffects.PlayOneShot(coinChime);
                 break;
         }
     }

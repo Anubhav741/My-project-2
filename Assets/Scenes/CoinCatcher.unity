@@ -150,6 +150,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CoinCatcher
   coinPrefab: {fileID: 2914913838799239326, guid: 6dcaad3549a5d4bb7a94777b89adcb89, type: 3}
   goldenCoinPrefab: {fileID: 2216571421592208415, guid: 0681b97634475fab8ae4f382d8318691, type: 3}
+  coinChime: {fileID: 8300000, guid: fb8dac14ff9f5580bc5796a3647fb7ee, type: 3}
+  goldenCoinChime: {fileID: 8300000, guid: 9d642ef1d56d53928b15f6016c55a698, type: 3}
+  bombHit: {fileID: 8300000, guid: 7ed54b5c90ad5992b260b90f7f3c3f92, type: 3}
+  countdownTick: {fileID: 8300000, guid: 440459b28cca52b7a3e5b8b624ccb840, type: 3}
 --- !u!4 &218504556
 Transform:
   m_ObjectHideFlags: 0
