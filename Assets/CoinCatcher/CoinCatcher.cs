@@ -21,11 +21,12 @@ public class CoinCatcher : MonoBehaviour
     [SerializeField] AudioClip countdownTick;
     AudioSource soundEffects;
     Transform basket;
-    UnityEngine.UI.Text scoreText, messageText;
+    UnityEngine.UI.Text scoreText, bestScoreText, messageText;
     Sprite square, circle;
     const float RoundDurationSeconds = 180f;
+    const string BestScoreKey = "CoinCatcher.BestScore";
     float spawnTimer, elapsed;
-    int score, lives = 3;
+    int score, bestScore, lives = 3;
     bool gameOver, started;
 
     void Start()
@@ -40,6 +41,7 @@ public class CoinCatcher : MonoBehaviour
         MakeRect("Basket Rim", new Vector3(0,.48f,0), new Vector3(1.05f,.2f,1), new Color(.88f,.62f,.35f)).transform.SetParent(basket,false);
         soundEffects = gameObject.AddComponent<AudioSource>();
         soundEffects.playOnAwake = false;
+        bestScore = PlayerPrefs.GetInt(BestScoreKey);
         CreateUI(); UpdateUI();
     }
     Sprite MakeSprite(bool round)
@@ -59,6 +61,8 @@ public class CoinCatcher : MonoBehaviour
         canvas.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
         var scaler=canvas.GetComponent<UnityEngine.UI.CanvasScaler>(); scaler.uiScaleMode=UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1920,1080);
         scoreText=Text(canvas.transform,"Score",new Vector2(0,1),new Vector2(35,-30),new Vector2(700,100),42,TextAnchor.UpperLeft);
+        bestScoreText = Text(canvas.transform, "Best Score", new Vector2(1, 1),
+            new Vector2(-35, -30), new Vector2(450, 100), 42, TextAnchor.UpperRight);
         messageText=Text(canvas.transform,"Message",new Vector2(.5f,.5f),Vector2.zero,new Vector2(1100,300),58,TextAnchor.MiddleCenter);
         messageText.text="Press to start";
     }
@@ -75,11 +79,13 @@ public class CoinCatcher : MonoBehaviour
         int secondsLeft = SecondsRemaining;
         scoreText.text =
             $"SCORE  {score}     LIVES  {lives}     TIME  {secondsLeft / 60}:{secondsLeft % 60:00}";
+        bestScoreText.text = $"BEST  {bestScore}";
     }
 
     void EndGame()
     {
         gameOver = true;
+        PlayerPrefs.Save();
         messageText.text =
             $"GAME OVER\n<size=40>Score: {score}</size>\n<size=32>Press R to play again</size>";
     }
@@ -173,6 +179,12 @@ public class CoinCatcher : MonoBehaviour
                 score++;
                 soundEffects.PlayOneShot(coinChime);
                 break;
+        }
+
+        if (score > bestScore)
+        {
+            bestScore = score;
+            PlayerPrefs.SetInt(BestScoreKey, bestScore);
         }
     }
     void Restart() { foreach(var d in drops) Destroy(d.go); drops.Clear(); score=0; lives=3; elapsed=0; spawnTimer=0; gameOver=false; basket.position=new Vector3(0,-4.1f,0); messageText.text=""; UpdateUI(); }
