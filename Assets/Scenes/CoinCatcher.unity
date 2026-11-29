@@ -148,6 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a7cf8c232cd34a69a0bae08522c92d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CoinCatcher
+  coinPrefab: {fileID: 2914913838799239326, guid: 6dcaad3549a5d4bb7a94777b89adcb89, type: 3}
 --- !u!4 &218504556
 Transform:
   m_ObjectHideFlags: 0

@@ -6,9 +6,11 @@ public class CoinCatcher : MonoBehaviour
 {
     class Drop { public GameObject go; public bool bomb; public float speed; }
     readonly List<Drop> drops = new List<Drop>();
+    [SerializeField] GameObject coinPrefab;
     Transform basket;
     UnityEngine.UI.Text scoreText, messageText;
     Sprite square, circle;
+    const float RoundDurationSeconds = 180f;
     float spawnTimer, elapsed;
     int score, lives = 3;
     bool gameOver, started;
@@ -51,13 +53,40 @@ public class CoinCatcher : MonoBehaviour
         var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.pivot=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
         var text=go.GetComponent<UnityEngine.UI.Text>(); text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.fontSize=fontSize; text.alignment=alignment; text.color=Color.white; text.raycastTarget=false; return text;
     }
-    void UpdateUI() { scoreText.text="COINS  " + score + "     LIVES  " + lives; }
+    int SecondsRemaining => Mathf.CeilToInt(Mathf.Max(0f, RoundDurationSeconds - elapsed));
+
+    void UpdateUI()
+    {
+        int secondsLeft = SecondsRemaining;
+        scoreText.text =
+            $"COINS  {score}     LIVES  {lives}     TIME  {secondsLeft / 60}:{secondsLeft % 60:00}";
+    }
+
+    void EndGame()
+    {
+        gameOver = true;
+        messageText.text =
+            $"GAME OVER\n<size=40>Coins caught: {score}</size>\n<size=32>Press R to play again</size>";
+    }
+
     void Update()
     {
         var k=Keyboard.current;
         if(!started) { if((k != null && k.anyKey.wasPressedThisFrame) || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)) { started=true; messageText.text=""; } return; }
         if(gameOver) { if(k!=null && k.rKey.wasPressedThisFrame) Restart(); return; }
-        elapsed+=Time.deltaTime;
+        int previousSeconds = SecondsRemaining;
+        elapsed += Time.deltaTime;
+        int secondsLeft = SecondsRemaining;
+
+        if (secondsLeft != previousSeconds)
+            UpdateUI();
+
+        if (secondsLeft == 0)
+        {
+            EndGame();
+            return;
+        }
+
         float direction=0; if(k!=null) { if(k.leftArrowKey.isPressed || k.aKey.isPressed) direction--; if(k.rightArrowKey.isPressed || k.dKey.isPressed) direction++; }
         float halfWidth=Camera.main.orthographicSize*Camera.main.aspect; var p=basket.position; p.x=Mathf.Clamp(p.x+direction*8f*Time.deltaTime,-halfWidth+.8f,halfWidth-.8f); basket.position=p;
         spawnTimer-=Time.deltaTime;
@@ -66,15 +95,36 @@ public class CoinCatcher : MonoBehaviour
         {
             var d=drops[i]; d.go.transform.position+=Vector3.down*d.speed*Time.deltaTime; var pos=d.go.transform.position;
             if(pos.y < -3.85f && pos.y > -4.55f && Mathf.Abs(pos.x-basket.position.x)<.95f)
-            { if(d.bomb) lives--; else score++; Destroy(d.go); drops.RemoveAt(i); UpdateUI(); if(lives<=0) { gameOver=true; messageText.text="GAME OVER\n<size=40>Coins caught: "+score+"</size>\n<size=32>Press R to play again</size>"; break; } }
+            {
+                if (d.bomb)
+                    lives--;
+                else
+                    score++;
+
+                Destroy(d.go);
+                drops.RemoveAt(i);
+                UpdateUI();
+
+                if (lives <= 0)
+                {
+                    EndGame();
+                    break;
+                }
+            }
             else if(pos.y < -5.4f) { Destroy(d.go); drops.RemoveAt(i); }
         }
     }
     void Spawn(float halfWidth)
     {
-        bool bomb=Random.value<.25f; float x=Random.Range(-halfWidth+.5f,halfWidth-.5f);
-        var go=MakeRect(bomb?"Bomb":"Coin",new Vector3(x,6,0),Vector3.one*(bomb?.62f:.55f),bomb?new Color(.95f,.28f,.34f):new Color(1,.76f,.2f),true);
-        drops.Add(new Drop { go=go,bomb=bomb,speed=5f });
+        bool bomb = Random.value < .25f;
+        float x = Random.Range(-halfWidth + .5f, halfWidth - .5f);
+        Vector3 position = new Vector3(x, 6f, 0f);
+
+        GameObject drop = bomb
+            ? MakeRect("Bomb", position, Vector3.one * .62f, new Color(.95f, .28f, .34f), true)
+            : Instantiate(coinPrefab, position, Quaternion.identity);
+
+        drops.Add(new Drop { go = drop, bomb = bomb, speed = 5f });
     }
     void Restart() { foreach(var d in drops) Destroy(d.go); drops.Clear(); score=0; lives=3; elapsed=0; spawnTimer=0; gameOver=false; basket.position=new Vector3(0,-4.1f,0); messageText.text=""; UpdateUI(); }
 }
