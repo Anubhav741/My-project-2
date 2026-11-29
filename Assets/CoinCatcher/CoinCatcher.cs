@@ -4,9 +4,17 @@ using UnityEngine.InputSystem;
 
 public class CoinCatcher : MonoBehaviour
 {
-    class Drop { public GameObject go; public bool bomb; public float speed; }
+    enum DropKind { Coin, GoldenCoin, Bomb }
+
+    class Drop
+    {
+        public GameObject go;
+        public DropKind kind;
+        public float speed;
+    }
     readonly List<Drop> drops = new List<Drop>();
     [SerializeField] GameObject coinPrefab;
+    [SerializeField] GameObject goldenCoinPrefab;
     Transform basket;
     UnityEngine.UI.Text scoreText, messageText;
     Sprite square, circle;
@@ -59,14 +67,14 @@ public class CoinCatcher : MonoBehaviour
     {
         int secondsLeft = SecondsRemaining;
         scoreText.text =
-            $"COINS  {score}     LIVES  {lives}     TIME  {secondsLeft / 60}:{secondsLeft % 60:00}";
+            $"SCORE  {score}     LIVES  {lives}     TIME  {secondsLeft / 60}:{secondsLeft % 60:00}";
     }
 
     void EndGame()
     {
         gameOver = true;
         messageText.text =
-            $"GAME OVER\n<size=40>Coins caught: {score}</size>\n<size=32>Press R to play again</size>";
+            $"GAME OVER\n<size=40>Score: {score}</size>\n<size=32>Press R to play again</size>";
     }
 
     void Update()
@@ -96,10 +104,7 @@ public class CoinCatcher : MonoBehaviour
             var d=drops[i]; d.go.transform.position+=Vector3.down*d.speed*Time.deltaTime; var pos=d.go.transform.position;
             if(pos.y < -3.85f && pos.y > -4.55f && Mathf.Abs(pos.x-basket.position.x)<.95f)
             {
-                if (d.bomb)
-                    lives--;
-                else
-                    score++;
+                CatchDrop(d.kind);
 
                 Destroy(d.go);
                 drops.RemoveAt(i);
@@ -116,15 +121,45 @@ public class CoinCatcher : MonoBehaviour
     }
     void Spawn(float halfWidth)
     {
-        bool bomb = Random.value < .25f;
+        float roll = Random.value;
         float x = Random.Range(-halfWidth + .5f, halfWidth - .5f);
         Vector3 position = new Vector3(x, 6f, 0f);
 
-        GameObject drop = bomb
-            ? MakeRect("Bomb", position, Vector3.one * .62f, new Color(.95f, .28f, .34f), true)
-            : Instantiate(coinPrefab, position, Quaternion.identity);
+        DropKind kind;
+        GameObject drop;
+        if (roll < .25f)
+        {
+            kind = DropKind.Bomb;
+            drop = MakeRect("Bomb", position, Vector3.one * .62f, new Color(.95f, .28f, .34f), true);
+        }
+        else if (roll < .35f)
+        {
+            kind = DropKind.GoldenCoin;
+            drop = Instantiate(goldenCoinPrefab, position, Quaternion.identity);
+        }
+        else
+        {
+            kind = DropKind.Coin;
+            drop = Instantiate(coinPrefab, position, Quaternion.identity);
+        }
 
-        drops.Add(new Drop { go = drop, bomb = bomb, speed = 5f });
+        drops.Add(new Drop { go = drop, kind = kind, speed = 5f });
+    }
+
+    void CatchDrop(DropKind kind)
+    {
+        switch (kind)
+        {
+            case DropKind.Bomb:
+                lives--;
+                break;
+            case DropKind.GoldenCoin:
+                score += 5;
+                break;
+            case DropKind.Coin:
+                score++;
+                break;
+        }
     }
     void Restart() { foreach(var d in drops) Destroy(d.go); drops.Clear(); score=0; lives=3; elapsed=0; spawnTimer=0; gameOver=false; basket.position=new Vector3(0,-4.1f,0); messageText.text=""; UpdateUI(); }
 }

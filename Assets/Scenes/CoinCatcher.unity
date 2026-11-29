@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CoinCatcher
   coinPrefab: {fileID: 2914913838799239326, guid: 6dcaad3549a5d4bb7a94777b89adcb89, type: 3}
+  goldenCoinPrefab: {fileID: 2216571421592208415, guid: 0681b97634475fab8ae4f382d8318691, type: 3}
 --- !u!4 &218504556
 Transform:
   m_ObjectHideFlags: 0
