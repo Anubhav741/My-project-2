@@ -10,7 +10,6 @@ public class CoinCatcher : MonoBehaviour
     {
         public GameObject go;
         public DropKind kind;
-        public float speed;
     }
     readonly List<Drop> drops = new List<Drop>();
     [SerializeField] GameObject coinPrefab;
@@ -72,6 +71,7 @@ public class CoinCatcher : MonoBehaviour
         var rt=go.GetComponent<RectTransform>(); rt.anchorMin=rt.anchorMax=anchor; rt.pivot=anchor; rt.anchoredPosition=pos; rt.sizeDelta=size;
         var text=go.GetComponent<UnityEngine.UI.Text>(); text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.fontSize=fontSize; text.alignment=alignment; text.color=Color.white; text.raycastTarget=false; return text;
     }
+    float FallSpeed => 5f + 1.25f * Mathf.Min(4, Mathf.FloorToInt(elapsed / 60f));
     int SecondsRemaining => Mathf.CeilToInt(Mathf.Max(0f, RoundDurationSeconds - elapsed));
 
     void UpdateUI()
@@ -116,10 +116,16 @@ public class CoinCatcher : MonoBehaviour
         float halfWidth=Camera.main.orthographicSize*Camera.main.aspect; var p=basket.position; p.x=Mathf.Clamp(p.x+direction*8f*Time.deltaTime,-halfWidth+.8f,halfWidth-.8f); basket.position=p;
         spawnTimer-=Time.deltaTime;
         if(spawnTimer<=0) { Spawn(halfWidth); spawnTimer=.5f; }
+        float fallDistance = FallSpeed * Time.deltaTime;
         for(int i=drops.Count-1;i>=0;i--)
         {
-            var d=drops[i]; d.go.transform.position+=Vector3.down*d.speed*Time.deltaTime; var pos=d.go.transform.position;
-            if(pos.y < -3.85f && pos.y > -4.55f && Mathf.Abs(pos.x-basket.position.x)<.95f)
+            var d = drops[i];
+            Vector3 previousPosition = d.go.transform.position;
+            Vector3 pos = previousPosition + Vector3.down * fallDistance;
+            d.go.transform.position = pos;
+
+            if (pos.y < -3.85f && previousPosition.y > -4.55f &&
+                Mathf.Abs(pos.x - basket.position.x) < .95f)
             {
                 CatchDrop(d.kind);
 
@@ -160,7 +166,7 @@ public class CoinCatcher : MonoBehaviour
             drop = Instantiate(coinPrefab, position, Quaternion.identity);
         }
 
-        drops.Add(new Drop { go = drop, kind = kind, speed = 5f });
+        drops.Add(new Drop { go = drop, kind = kind });
     }
 
     void CatchDrop(DropKind kind)
