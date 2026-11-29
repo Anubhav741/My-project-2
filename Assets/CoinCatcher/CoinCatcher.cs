@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public class CoinCatcher : MonoBehaviour
 {
-    enum DropKind { Coin, GoldenCoin, Bomb }
+    enum DropKind { Coin, GoldenCoin, Bomb, ExtraTime }
 
     class Drop
     {
@@ -14,6 +14,7 @@ public class CoinCatcher : MonoBehaviour
     readonly List<Drop> drops = new List<Drop>();
     [SerializeField] GameObject coinPrefab;
     [SerializeField] GameObject goldenCoinPrefab;
+    [SerializeField] GameObject extraTimePrefab;
     [SerializeField] AudioClip coinChime;
     [SerializeField] AudioClip goldenCoinChime;
     [SerializeField] AudioClip bombHit;
@@ -23,8 +24,9 @@ public class CoinCatcher : MonoBehaviour
     UnityEngine.UI.Text scoreText, bestScoreText, messageText;
     Sprite square, circle;
     const float RoundDurationSeconds = 180f;
+    const float ExtraTimeSeconds = 10f;
     const string BestScoreKey = "CoinCatcher.BestScore";
-    float spawnTimer, elapsed;
+    float spawnTimer, elapsed, bonusSeconds;
     int score, bestScore, lives = 3;
     bool gameOver, started;
 
@@ -72,7 +74,7 @@ public class CoinCatcher : MonoBehaviour
         var text=go.GetComponent<UnityEngine.UI.Text>(); text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.fontSize=fontSize; text.alignment=alignment; text.color=Color.white; text.raycastTarget=false; return text;
     }
     float FallSpeed => 5f + 1.25f * Mathf.Min(4, Mathf.FloorToInt(elapsed / 60f));
-    int SecondsRemaining => Mathf.CeilToInt(Mathf.Max(0f, RoundDurationSeconds - elapsed));
+    int SecondsRemaining => Mathf.CeilToInt(Mathf.Max(0f, RoundDurationSeconds + bonusSeconds - elapsed));
 
     void UpdateUI()
     {
@@ -160,6 +162,11 @@ public class CoinCatcher : MonoBehaviour
             kind = DropKind.GoldenCoin;
             drop = Instantiate(goldenCoinPrefab, position, Quaternion.identity);
         }
+        else if (roll < .40f)
+        {
+            kind = DropKind.ExtraTime;
+            drop = Instantiate(extraTimePrefab, position, Quaternion.identity);
+        }
         else
         {
             kind = DropKind.Coin;
@@ -185,6 +192,9 @@ public class CoinCatcher : MonoBehaviour
                 score++;
                 soundEffects.PlayOneShot(coinChime);
                 break;
+            case DropKind.ExtraTime:
+                bonusSeconds += ExtraTimeSeconds;
+                break;
         }
 
         if (score > bestScore)
@@ -193,5 +203,20 @@ public class CoinCatcher : MonoBehaviour
             PlayerPrefs.SetInt(BestScoreKey, bestScore);
         }
     }
-    void Restart() { foreach(var d in drops) Destroy(d.go); drops.Clear(); score=0; lives=3; elapsed=0; spawnTimer=0; gameOver=false; basket.position=new Vector3(0,-4.1f,0); messageText.text=""; UpdateUI(); }
+    void Restart()
+    {
+        foreach (var drop in drops)
+            Destroy(drop.go);
+        drops.Clear();
+
+        score = 0;
+        lives = 3;
+        elapsed = 0f;
+        bonusSeconds = 0f;
+        spawnTimer = 0f;
+        gameOver = false;
+        basket.position = new Vector3(0, -4.1f, 0);
+        messageText.text = "";
+        UpdateUI();
+    }
 }

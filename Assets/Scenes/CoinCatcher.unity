@@ -154,6 +154,7 @@ MonoBehaviour:
   goldenCoinChime: {fileID: 8300000, guid: 9d642ef1d56d53928b15f6016c55a698, type: 3}
   bombHit: {fileID: 8300000, guid: 7ed54b5c90ad5992b260b90f7f3c3f92, type: 3}
   countdownTick: {fileID: 8300000, guid: 440459b28cca52b7a3e5b8b624ccb840, type: 3}
+  extraTimePrefab: {fileID: 2278266570489680734, guid: 9b0c71a8a05059b28bb8d36cebd451dd, type: 3}
 --- !u!4 &218504556
 Transform:
   m_ObjectHideFlags: 0
